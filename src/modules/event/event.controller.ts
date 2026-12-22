@@ -29,3 +29,16 @@ export async function getEvent(req: Request, res: Response) {
     data: event,
   });
 }
+
+export async function updateEvent(req: Request, res: Response) {
+  const event = await eventService.updateEvent(
+    Number(req.params.id),
+    req.user!.id,
+    req.body
+  );
+  res.status(200).json({
+    success: true,
+    message: "Event updated successfully",
+    data: event,
+  });
+}

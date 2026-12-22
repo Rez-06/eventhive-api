@@ -1,6 +1,8 @@
 import { pool } from "../../config/db";
 import { CreateEventInput } from "./event.schema";
 import { EventRecord } from "./event.types";
+import { PoolClient } from "pg";
+import { UpdateEventInput } from "./event.schema";
 
 export async function createEvent(
   input: CreateEventInput,
@@ -52,4 +54,60 @@ export async function findEventWithOrganizer(id: number) {
     [id]
   );
   return result.rows[0] ?? null;
+}
+
+export type EventChanges = UpdateEventInput & { available_seats?: number };
+
+const UPDATABLE_COLUMNS = [
+  "title",
+  "description",
+  "category",
+  "date",
+  "location",
+  "total_seats",
+  "price",
+  "available_seats",
+] as const;
+
+export async function findEventByIdForUpdate(
+  id: number,
+  client: PoolClient
+): Promise<EventRecord | null> {
+  const result = await client.query<EventRecord>(
+    "SELECT * FROM events WHERE id = $1 FOR UPDATE",
+    [id]
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function countConfirmedTickets(
+  eventId: number,
+  client: PoolClient
+): Promise<number> {
+  const result = await client.query<{ sold: number }>(
+    `SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
+     FROM bookings
+     WHERE event_id = $1 AND status = 'confirmed'`,
+    [eventId]
+  );
+  return result.rows[0].sold;
+}
+
+export async function updateEvent(
+  id: number,
+  changes: EventChanges,
+  client: PoolClient
+): Promise<EventRecord> {
+  const columns = UPDATABLE_COLUMNS.filter((column) => changes[column] !== undefined);
+  const assignments = columns.map((column, index) => `${column} = $${index + 1}`);
+  const values = columns.map((column) => changes[column]);
+
+  const result = await client.query<EventRecord>(
+    `UPDATE events
+     SET ${assignments.join(", ")}, updated_at = NOW()
+     WHERE id = $${columns.length + 1}
+     RETURNING *`,
+    [...values, id]
+  );
+  return result.rows[0];
 }

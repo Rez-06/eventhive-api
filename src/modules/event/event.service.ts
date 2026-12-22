@@ -1,6 +1,8 @@
 import { CreateEventInput } from "./event.schema";
 import * as eventRepository from "./event.repository";
 import { AppError } from "../../utils/AppError";
+import { UpdateEventInput } from "./event.schema";
+import { withTransaction } from "../../utils/transaction";
 export async function createEvent(input: CreateEventInput, organizerId: number) {
   return eventRepository.createEvent(input, organizerId);
 }
@@ -27,4 +29,36 @@ export async function getEventById(id: number) {
       email: organizer_email,
     },
   };
+}
+
+export async function updateEvent(
+  eventId: number,
+  userId: number,
+  input: UpdateEventInput
+) {
+  return withTransaction(async (client) => {
+    const event = await eventRepository.findEventByIdForUpdate(eventId, client);
+    if (!event) {
+      throw new AppError(404, "Event not found");
+    }
+    if (event.organizer_id !== userId) {
+      throw new AppError(403, "You can only update your own events");
+    }
+
+    const changes: eventRepository.EventChanges = { ...input };
+
+    if (input.total_seats !== undefined) {
+      const sold = await eventRepository.countConfirmedTickets(eventId, client);
+      const availableSeats = input.total_seats - sold;
+      if (availableSeats < 0) {
+        throw new AppError(
+          400,
+          "Total seats cannot be lower than tickets already sold"
+        );
+      }
+      changes.available_seats = availableSeats;
+    }
+
+    return eventRepository.updateEvent(eventId, changes, client);
+  });
 }

@@ -21,4 +21,10 @@ export const createEventSchema = z.object({
   price: z.number().min(0, "Price must be 0 or greater").max(99999999.99),
 });
 
+export const updateEventSchema = createEventSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, "At least one field is required");
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
