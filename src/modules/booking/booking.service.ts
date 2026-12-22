@@ -43,3 +43,64 @@ export async function createBooking(userId: number, input: CreateBookingInput) {
     return booking;
   });
 }
+
+export async function listUserBookings(userId: number) {
+  const rows = await bookingRepository.findBookingsByAttendee(userId);
+
+  return rows.map((row) => ({
+    id: row.id,
+    event: {
+      id: row.event_id,
+      title: row.event_title,
+      date: row.event_date,
+      location: row.event_location,
+    },
+    tickets_booked: row.tickets_booked,
+    total_price: row.total_price,
+    status: row.status,
+    created_at: row.created_at,
+  }));
+}
+
+export async function cancelBooking(bookingId: number, userId: number) {
+  return withTransaction(async (client) => {
+    const booking = await bookingRepository.findBookingById(bookingId, client);
+    if (!booking) {
+      throw new AppError(404, "Booking not found");
+    }
+    if (booking.attendee_id !== userId) {
+      throw new AppError(403, "You can only cancel your own bookings");
+    }
+    if (booking.status === "cancelled") {
+      throw new AppError(409, "Booking is already cancelled");
+    }
+
+    const event = await eventRepository.findEventByIdForUpdate(
+      booking.event_id,
+      client
+    );
+    if (!event) {
+      throw new AppError(404, "Event not found");
+    }
+    if (hasEventStarted(event.date)) {
+      throw new AppError(400, "Cannot cancel a booking after the event has started");
+    }
+
+    const cancelled = await bookingRepository.markBookingCancelled(
+      bookingId,
+      client
+    );
+    if (!cancelled) {
+      throw new AppError(409, "Booking is already cancelled");
+    }
+
+    await eventRepository.changeAvailableSeats(
+      event.id,
+      cancelled.tickets_booked,
+      client
+    );
+
+    return cancelled;
+  });
+}
+
