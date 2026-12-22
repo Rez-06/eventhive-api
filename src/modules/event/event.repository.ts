@@ -128,3 +128,16 @@ export async function hasConfirmedBookings(
 export async function deleteEvent(id: number, client: PoolClient): Promise<void> {
   await client.query("DELETE FROM events WHERE id = $1", [id]);
 }
+
+export async function changeAvailableSeats(
+  eventId: number,
+  change: number,
+  client: PoolClient
+): Promise<void> {
+  await client.query(
+    `UPDATE events
+     SET available_seats = available_seats + $1, updated_at = NOW()
+     WHERE id = $2`,
+    [change, eventId]
+  );
+}
