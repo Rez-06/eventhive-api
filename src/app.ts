@@ -1,9 +1,12 @@
 import express from "express";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import authRoutes from "./modules/auth/auth.route";
+import eventRoutes from "./modules/event/event.route";
+
 
 
 const app = express();
+app.use("/api/v1/events", eventRoutes);
 app.use(express.json());
 app.use("/api/v1/auth", authRoutes);
 
