@@ -62,3 +62,19 @@ export async function updateEvent(
     return eventRepository.updateEvent(eventId, changes, client);
   });
 }
+
+export async function deleteEvent(eventId: number, userId: number) {
+  await withTransaction(async (client) => {
+    const event = await eventRepository.findEventByIdForUpdate(eventId, client);
+    if (!event) {
+      throw new AppError(404, "Event not found");
+    }
+    if (event.organizer_id !== userId) {
+      throw new AppError(403, "You can only delete your own events");
+    }
+    if (await eventRepository.hasConfirmedBookings(eventId, client)) {
+      throw new AppError(400, "Cannot delete an event that has confirmed bookings");
+    }
+    await eventRepository.deleteEvent(eventId, client);
+  });
+}

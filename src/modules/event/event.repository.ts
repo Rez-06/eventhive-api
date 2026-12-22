@@ -111,3 +111,20 @@ export async function updateEvent(
   );
   return result.rows[0];
 }
+
+export async function hasConfirmedBookings(
+  eventId: number,
+  client: PoolClient
+): Promise<boolean> {
+  const result = await client.query<{ has_confirmed: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM bookings WHERE event_id = $1 AND status = 'confirmed'
+     ) AS has_confirmed`,
+    [eventId]
+  );
+  return result.rows[0].has_confirmed;
+}
+
+export async function deleteEvent(id: number, client: PoolClient): Promise<void> {
+  await client.query("DELETE FROM events WHERE id = $1", [id]);
+}
