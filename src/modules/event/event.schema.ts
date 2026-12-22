@@ -4,7 +4,9 @@ const dateField = z
   .string()
   .refine((value) => !Number.isNaN(Date.parse(value)), "Date must be a valid date")
   .transform((value) => new Date(value));
-
+export const listEventsQuerySchema = z.object({
+  search: z.string().optional(),
+});
 export const createEventSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(255),
   description: z.string().trim().min(1, "Description is required"),

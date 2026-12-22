@@ -9,3 +9,23 @@ export async function createEvent(req: Request, res: Response) {
     data: event,
   });
 }
+
+export async function listEvents(req: Request, res: Response) {
+  const search =
+    typeof req.query.search === "string" ? req.query.search : undefined;
+  const events = await eventService.listEvents(search);
+  res.status(200).json({
+    success: true,
+    message: "Events retrieved successfully",
+    data: events,
+  });
+}
+
+export async function getEvent(req: Request, res: Response) {
+  const event = await eventService.getEventById(Number(req.params.id));
+  res.status(200).json({
+    success: true,
+    message: "Event retrieved successfully",
+    data: event,
+  });
+}

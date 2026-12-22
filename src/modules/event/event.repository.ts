@@ -25,3 +25,31 @@ export async function createEvent(
   );
   return result.rows[0];
 }
+
+interface EventWithOrganizerRow extends EventRecord {
+  organizer_name: string;
+  organizer_email: string;
+}
+
+export async function findAllEvents(search: string | null): Promise<EventRecord[]> {
+  const pattern = search ? `%${search.replace(/[\\%_]/g, "\\$&")}%` : null;
+
+  const result = await pool.query<EventRecord>(
+    `SELECT * FROM events
+     WHERE $1::text IS NULL OR title ILIKE $1 OR description ILIKE $1
+     ORDER BY created_at DESC, id DESC`,
+    [pattern]
+  );
+  return result.rows;
+}
+
+export async function findEventWithOrganizer(id: number) {
+  const result = await pool.query<EventWithOrganizerRow>(
+    `SELECT e.*, u.name AS organizer_name, u.email AS organizer_email
+     FROM events e
+     JOIN users u ON u.id = e.organizer_id
+     WHERE e.id = $1`,
+    [id]
+  );
+  return result.rows[0] ?? null;
+}
