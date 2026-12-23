@@ -4,7 +4,7 @@ A backend REST API for an event and ticket booking platform. Organizers create a
 
 ## Links
 
-- **Live API:** 
+- **Live API:** https://eventhive-api-neon.vercel.app
 - **GitHub Repository:** https://github.com/Rez-06/eventhive-api
 - **Interview Video:** 
 
