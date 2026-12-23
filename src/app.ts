@@ -6,11 +6,13 @@ import bookingRoutes from "./modules/booking/booking.route";
 
 
 
+
+
 const app = express();
 
+app.use(express.json());
 app.use("/api/v1/bookings", bookingRoutes);
 app.use("/api/v1/events", eventRoutes);
-app.use(express.json());
 app.use("/api/v1/auth", authRoutes);
 
 app.use(notFoundHandler);
